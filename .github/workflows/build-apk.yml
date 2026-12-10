@@ -16,10 +16,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Temurin JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -64,7 +64,7 @@ jobs:
           echo "Extracted source files: $(find "$PROJECT_DIR" -type f | wc -l)"
 
       - name: Set up Gradle cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
@@ -102,14 +102,14 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x "$PROJECT_DIR/gradlew"
-          "$PROJECT_DIR/gradlew" --no-daemon --version | tee "$RUNNER_TEMP/gradle-version.txt"
+          "$PROJECT_DIR/gradlew" --no-daemon -p "$PROJECT_DIR" --version | tee "$RUNNER_TEMP/gradle-version.txt"
           grep -q 'Gradle 9.6.0' "$RUNNER_TEMP/gradle-version.txt"
 
       - name: Build, run unit tests and verify debug APK
         shell: bash
         run: |
           set -euo pipefail
-          "$PROJECT_DIR/gradlew" --no-daemon clean testDebugUnitTest assembleDebug --stacktrace
+          "$PROJECT_DIR/gradlew" --no-daemon -p "$PROJECT_DIR" clean testDebugUnitTest assembleDebug --stacktrace
           APK_PATH="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK_PATH"
           sha256sum "$APK_PATH"
@@ -164,7 +164,7 @@ jobs:
 
       - name: Upload debug APK and JUnit test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: card-pattern-debug-apk-and-test-reports
           path: |
@@ -209,12 +209,12 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          "$PROJECT_DIR/gradlew" --no-daemon assembleRelease --stacktrace
+          "$PROJECT_DIR/gradlew" --no-daemon -p "$PROJECT_DIR" assembleRelease --stacktrace
           test -s "$PROJECT_DIR/app/build/outputs/apk/release/app-release.apk"
 
       - name: Upload signed release APK
         if: steps.signing.outputs.available == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: card-pattern-signed-release-apk
           path: ${{ runner.temp }}/card-pattern-project/app/build/outputs/apk/release/app-release.apk

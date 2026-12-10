@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
   build-and-test:
@@ -25,19 +24,44 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # v4 no longer asks for Google's retired SDK `tools` package.
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4.0.4
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
 
       - name: Install Android 16 API 36, Build Tools and emulator image
         shell: bash
         run: |
-          yes | sdkmanager --licenses >/dev/null
+          set -euo pipefail
           sdkmanager --install \
-            "platform-tools" \
             "platforms;android-36" \
             "build-tools;36.0.0" \
             "emulator" \
             "system-images;android-36;google_apis;x86_64"
+
+      - name: Verify and safely extract Android source ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s android-source.zip
+          if unzip -Z1 android-source.zip | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+            echo "Unsafe path found in source ZIP" >&2
+            exit 1
+          fi
+          PROJECT_DIR="$RUNNER_TEMP/card-pattern-project"
+          rm -rf "$PROJECT_DIR"
+          mkdir -p "$PROJECT_DIR"
+          unzip -q android-source.zip -d "$PROJECT_DIR"
+          test -f "$PROJECT_DIR/settings.gradle.kts"
+          test -f "$PROJECT_DIR/build.gradle.kts"
+          test -f "$PROJECT_DIR/app/build.gradle.kts"
+          test -f "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Source archive SHA-256: $(sha256sum android-source.zip | cut -d' ' -f1)"
+          echo "Extracted source files: $(find "$PROJECT_DIR" -type f | wc -l)"
 
       - name: Set up Gradle cache
         uses: actions/cache@v4
@@ -48,24 +72,6 @@ jobs:
           key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('android-source.zip') }}
           restore-keys: |
             gradle-9.6.0-${{ runner.os }}-
-
-      - name: Verify and extract Android source ZIP
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s android-source.zip
-          if unzip -Z1 android-source.zip | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
-            echo "Unsafe path found in source ZIP" >&2
-            exit 1
-          fi
-          PROJECT_DIR="$RUNNER_TEMP/card-pattern-project"
-          mkdir -p "$PROJECT_DIR"
-          unzip -q android-source.zip -d "$PROJECT_DIR"
-          test -f "$PROJECT_DIR/settings.gradle.kts"
-          test -f "$PROJECT_DIR/app/build.gradle.kts"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Source archive SHA-256: $(sha256sum android-source.zip | cut -d' ' -f1)"
-          echo "Extracted source files: $(find "$PROJECT_DIR" -type f | wc -l)"
 
       - name: Download and verify official Gradle 9.6.0 distribution
         shell: bash
@@ -104,8 +110,9 @@ jobs:
         run: |
           set -euo pipefail
           "$PROJECT_DIR/gradlew" --no-daemon clean testDebugUnitTest assembleDebug --stacktrace
-          test -s "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
-          sha256sum "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          APK_PATH="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK_PATH"
+          sha256sum "$APK_PATH"
 
       - name: Enable KVM hardware acceleration
         shell: bash
@@ -213,4 +220,3 @@ jobs:
           path: ${{ runner.temp }}/card-pattern-project/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
-          

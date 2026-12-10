@@ -46,8 +46,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s android-source.zip
-          if unzip -Z1 android-source.zip | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+          test -s card-pattern-source-reviewed.zip
+          if unzip -Z1 card-pattern-source-reviewed.zip | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
             echo "Unsafe path found in source ZIP" >&2
             exit 1
           fi
@@ -69,7 +69,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper/dists
-          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('android-source.zip') }}
+          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('card-pattern-source-reviewed.zip') }}
           restore-keys: |
             gradle-9.6.0-${{ runner.os }}-
 

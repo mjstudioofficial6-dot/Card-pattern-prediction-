@@ -78,7 +78,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper/dists
-          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('android-source.zip') }}
+          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('android-source*.zip') }}
           restore-keys: |
             gradle-9.6.0-${{ runner.os }}-
 
@@ -136,19 +136,45 @@ jobs:
         run: |
           set -euo pipefail
           BUILD_LOG="$RUNNER_TEMP/gradle-build.log"
-          set +e
-          "$PROJECT_DIR/gradlew" --no-daemon -p "$PROJECT_DIR" clean testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee "$BUILD_LOG"
-          BUILD_STATUS=${PIPESTATUS[0]}
-          set -e
-          if [ "$BUILD_STATUS" -ne 0 ]; then
-            if grep -Eiq 'Could not resolve|Could not GET|Could not find .*plugin|Plugin .* was not found in any of the following sources|was not found in any of the following sources|UnknownHostException|Temporary failure in name resolution|PKIX path building failed|Connection reset' "$BUILD_LOG"; then
-              echo "Gradle reported a dependency/network resolution failure; retrying once with refreshed dependency metadata." >&2
-              "$PROJECT_DIR/gradlew" --no-daemon -p "$PROJECT_DIR" --refresh-dependencies clean testDebugUnitTest assembleDebug --stacktrace
+          MAX_ATTEMPTS=4
+          BUILD_STATUS=1
+
+          for ATTEMPT in $(seq 1 "$MAX_ATTEMPTS"); do
+            echo "Gradle build attempt $ATTEMPT/$MAX_ATTEMPTS"
+            set +e
+            if [ "$ATTEMPT" -eq 1 ]; then
+              "$PROJECT_DIR/gradlew" --no-daemon -p "$PROJECT_DIR" clean testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee "$BUILD_LOG"
+              BUILD_STATUS=${PIPESTATUS[0]}
             else
-              echo "Gradle build failed for a non-dependency reason; not retrying source/build errors." >&2
+              "$PROJECT_DIR/gradlew" --no-daemon -p "$PROJECT_DIR" --refresh-dependencies clean testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee "$BUILD_LOG"
+              BUILD_STATUS=${PIPESTATUS[0]}
+            fi
+            set -e
+
+            if [ "$BUILD_STATUS" -eq 0 ]; then
+              break
+            fi
+
+            # A plugin-marker lookup can fail temporarily when Plugin Portal/Maven
+            # is unavailable. Kotlin Compose plugin 2.2.10 is a published version;
+            # retry repository-resolution failures, but never mask source/build errors.
+            if ! grep -Eiq 'Could not resolve|Could not GET|Could not find .*plugin|Plugin .* was not found in any of the following sources|was not found in any of the following sources|UnknownPluginException|UnknownHostException|Temporary failure in name resolution|PKIX path building failed|Connection reset|HTTP (429|500|502|503|504)' "$BUILD_LOG"; then
+              echo "Gradle build failed for a non-repository reason; not retrying source/build errors." >&2
               exit "$BUILD_STATUS"
             fi
+
+            if [ "$ATTEMPT" -lt "$MAX_ATTEMPTS" ]; then
+              WAIT_SECONDS=$((ATTEMPT * 20))
+              echo "Gradle dependency/plugin repository resolution failed. Retrying in ${WAIT_SECONDS}s." >&2
+              sleep "$WAIT_SECONDS"
+            fi
+          done
+
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            echo "Gradle build still failed after $MAX_ATTEMPTS attempts. See the complete build log above." >&2
+            exit "$BUILD_STATUS"
           fi
+
           APK_PATH="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK_PATH"
           sha256sum "$APK_PATH"
@@ -245,3 +271,4 @@ jobs:
           path: ${{ runner.temp }}/card-pattern-project/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+          

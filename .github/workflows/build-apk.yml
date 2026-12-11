@@ -46,7 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ZIP="$GITHUB_WORKSPACE/android-source.zip"
+          SOURCE_ZIP="$GITHUB_WORKSPACE/android-source(20261211-125045).zip"
           PROJECT_DIR="$RUNNER_TEMP/card-pattern-project"
           test -s "$SOURCE_ZIP"
           rm -rf "$PROJECT_DIR"

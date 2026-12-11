@@ -162,6 +162,10 @@ jobs:
 
       - name: Smoke test on Android 16 API 36 emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # The emulator action runs its script in a nested process and does not
+          # inherit the earlier GITHUB_ENV value reliably. Pass the path directly.
+          PROJECT_DIR: ${{ runner.temp }}/card-pattern-project
         with:
           api-level: 36
           target: google_apis

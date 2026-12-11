@@ -172,39 +172,19 @@ jobs:
           emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
           disable-animations: true
           script: |
-            # reactivecircus/android-emulator-runner executes this script with /bin/sh.
-            # Keep the script POSIX sh-compatible (no pipefail or [[ ... ]]).
-            set -eu
-            # The emulator action runs its script in a separate shell; resolve the
-            # extracted project path explicitly instead of relying on PROJECT_DIR
-            # exported by an earlier step through GITHUB_ENV.
-            PROJECT_DIR="${{ runner.temp }}/card-pattern-project"
-            APK_PATH="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
-            APP_ID="com.mjstudio.cardpattern.debug"
-            ACTIVITY="com.mjstudio.cardpattern.MainActivity"
-            if [ ! -s "$APK_PATH" ]; then echo "APK missing: $APK_PATH" >&2; exit 1; fi
+            # This action executes each script line in its own /bin/sh process.
+            # Do not use shell variables, `cd`, or state set on a previous line.
+            test -s "${{ runner.temp }}/card-pattern-project/app/build/outputs/apk/debug/app-debug.apk"
             adb wait-for-device
-            adb shell getprop sys.boot_completed | grep -q '^1$'
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
             adb logcat -c
-            adb install -r "$APK_PATH"
-            adb shell am force-stop "$APP_ID" || true
-            adb shell am start -W -n "$APP_ID/$ACTIVITY"
-            echo "Monitoring app process and Android runtime logs for 15 seconds..."
+            adb install -r "${{ runner.temp }}/card-pattern-project/app/build/outputs/apk/debug/app-debug.apk"
+            adb shell am force-stop com.mjstudio.cardpattern.debug || true
+            adb shell am start -W -n com.mjstudio.cardpattern.debug/com.mjstudio.cardpattern.MainActivity
             sleep 15
-            if ! adb shell pidof "$APP_ID" | grep -q '[0-9]'; then
-              echo "App process is not running after launch." >&2
-              adb logcat -d -t 5000 | tail -n 250
-              exit 1
-            fi
-            if adb logcat -d -t 8000 | grep -E 'FATAL EXCEPTION|AndroidRuntime: FATAL EXCEPTION'; then
-              echo "Android runtime crash detected." >&2
-              exit 1
-            fi
-            if ! adb shell dumpsys activity activities | grep -q "$ACTIVITY"; then
-              echo "MainActivity is not present in the activity stack." >&2
-              adb logcat -d -t 5000 | tail -n 250
-              exit 1
-            fi
+            adb shell pidof com.mjstudio.cardpattern.debug | grep -q '[0-9]' || { echo "App process is not running after launch." >&2; adb logcat -d -t 5000 | tail -n 250; exit 1; }
+            if adb logcat -d -t 8000 | grep -E 'FATAL EXCEPTION|AndroidRuntime: FATAL EXCEPTION'; then echo "Android runtime crash detected." >&2; exit 1; fi
+            adb shell dumpsys activity activities | grep -q 'com.mjstudio.cardpattern.MainActivity' || { echo "MainActivity is not present in the activity stack." >&2; adb logcat -d -t 5000 | tail -n 250; exit 1; }
             echo "Android 16 emulator smoke test passed: install, launch, live process and no fatal runtime crash."
 
       - name: Upload debug APK and JUnit test reports

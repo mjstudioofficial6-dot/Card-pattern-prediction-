@@ -175,6 +175,10 @@ jobs:
             # reactivecircus/android-emulator-runner executes this script with /bin/sh.
             # Keep the script POSIX sh-compatible (no pipefail or [[ ... ]]).
             set -eu
+            # The emulator action runs its script in a separate shell; resolve the
+            # extracted project path explicitly instead of relying on PROJECT_DIR
+            # exported by an earlier step through GITHUB_ENV.
+            PROJECT_DIR="${{ runner.temp }}/card-pattern-project"
             APK_PATH="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
             APP_ID="com.mjstudio.cardpattern.debug"
             ACTIVITY="com.mjstudio.cardpattern.MainActivity"

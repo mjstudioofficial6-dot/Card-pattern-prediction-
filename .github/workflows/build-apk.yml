@@ -63,6 +63,10 @@ jobs:
           test -f "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
           test -f "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/PositionPairingEngine.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/MatchingPathEngine.kt"
+          test -f "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/PatternTransitionBoundaryPager.kt"
+          test -f "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/MethodNegativeFixturesTest.kt"
+          test -f "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PatternTransitionBoundaryPagerTest.kt"
+          test -f "$PROJECT_DIR/docs/STAGE-3-STEP-7-REPORT.md"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Source ZIP SHA-256: $(sha256sum "$SOURCE_ZIP" | cut -d ' ' -f1)"
           echo "Workflow commit: $GITHUB_SHA"
@@ -74,7 +78,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper/dists
-          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle.properties', 'settings.gradle.kts') }}
+          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('android-source.zip') }}
           restore-keys: |
             gradle-9.6.0-${{ runner.os }}-
 

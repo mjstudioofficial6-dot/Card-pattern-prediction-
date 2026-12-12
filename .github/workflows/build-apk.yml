@@ -1,4 +1,4 @@
-name: Build APK, unit tests and Android 16 SQLite restart instrumentation test (v6 source)
+name: Build APK, unit tests and Android 16 SQLite restart instrumentation test (v7 source)
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ZIP="$GITHUB_WORKSPACE/CARD-PREDICTION-ANDROID-SOURCE-v6.zip"
+          SOURCE_ZIP="$GITHUB_WORKSPACE/CARD-PREDICTION-ANDROID-SOURCE-v7.zip"
           PROJECT_DIR="$RUNNER_TEMP/card-pattern-project"
           test -s "$SOURCE_ZIP"
           rm -rf "$PROJECT_DIR"
@@ -66,6 +66,9 @@ jobs:
           test -f "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PairTrajectoryPredictionEngineTest.kt"
           test -f "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/CompleteAnalysisPipelineTest.kt"
           test -f "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/HistoricalPatternInjectivePathsTest.kt"
+          test -f "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PatternEvidencePredictionEngineTest.kt"
+          test -f "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngineTest.kt"
+          test -f "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PredictionNullDataTest.kt"
           test -f "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/MatchingPathEngine.kt"
           test -f "$PROJECT_DIR/app/src/androidTest/java/com/mjstudio/cardpattern/data/CardDatabaseSnapshotRestartTest.kt"
           test -f "$PROJECT_DIR/app/src/androidTest/java/com/mjstudio/cardpattern/data/CardDatabaseLifecycleInstrumentedTest.kt"
@@ -80,12 +83,20 @@ jobs:
           grep -q 'import android.database.sqlite.SQLiteConstraintException' "$PROJECT_DIR/app/src/androidTest/java/com/mjstudio/cardpattern/data/CardDatabaseLifecycleInstrumentedTest.kt"
           grep -q 'catch (error: SQLiteConstraintException)' "$PROJECT_DIR/app/src/androidTest/java/com/mjstudio/cardpattern/data/CardDatabaseLifecycleInstrumentedTest.kt"
           grep -q 'forced instrumentation rollback test' "$PROJECT_DIR/app/src/androidTest/java/com/mjstudio/cardpattern/data/CardDatabaseLifecycleInstrumentedTest.kt"
-          grep -q 'Evidence-only ranking score must remain an RRF score' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngineTest.kt"
-          grep -q 'reciprocalRankFusionRewardsAgreementAcrossRankedSourcesNotRawScoreScale' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngineTest.kt"
+          grep -q 'failedIndexWriteRollsBackOldRecordAndNewRecordTogether' "$PROJECT_DIR/app/src/androidTest/java/com/mjstudio/cardpattern/data/CardDatabaseLifecycleInstrumentedTest.kt"
+          grep -q 'reciprocalRankFusionUsesRankNotIncomparableRawScoreScale' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngineTest.kt"
           grep -q 'fullPipelineSearchesEveryExactOccurrenceAndRunsAllEnginesTogether' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/CompleteAnalysisPipelineTest.kt"
-          grep -q 'exactHistoricalMatchRejectsNonAdjacentReuseOfOneOldOccurrence' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/HistoricalPatternInjectivePathsTest.kt"
-          grep -q 'forecastPositionsCannotBeReusedByEarlierCardsInTheSameHistoricalPath' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/HistoricalPatternInjectivePathsTest.kt"
-          grep -q 'fallingFactorial' "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/OldRecordPatternSearchEngine.kt"
+          grep -q 'completePipelineSelectsRepeatedReverseContinuationInsteadOfWeakMethodFragment' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/CompleteAnalysisPipelineTest.kt"
+          grep -q 'repeatedVariableGapProfileCanSupportAnExactFinalPair' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngineTest.kt"
+          grep -q 'method18AloneCannotBypassExactEvidenceGate' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngineTest.kt"
+          grep -q 'historicalSearchSelectsLatestRepeatedMotifOccurrenceForPrediction' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/HistoricalPatternInjectivePathsTest.kt"
+          grep -q 'earlierSubsequenceCannotVoteForTheNextPair' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PatternEvidencePredictionEngineTest.kt"
+          grep -q 'independentFullDeckShufflesNeverAuthorizeFinalGuess' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PredictionNullDataTest.kt"
+          grep -q 'representativeGapSignatures' "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/OldRecordPatternSearchEngine.kt"
+          grep -q 'newEndPosition != newRecord.size' "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/OldRecordPatternSearchEngine.kt"
+          grep -q 'exactGapProfileSupport' "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngine.kt"
+          grep -q 'repeatedGapProfileSupport' "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/PairTrajectoryPredictionEngine.kt"
+          grep -q 'MIN_EXACT_CONTEXT_LENGTH = 6' "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngine.kt"
           grep -q 'confidence = old?.confidence ?: 0.0' "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngine.kt"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Source ZIP SHA-256: $(sha256sum "$SOURCE_ZIP" | cut -d ' ' -f1)"
@@ -98,7 +109,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper/dists
-          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('CARD-PREDICTION-ANDROID-SOURCE-v6.zip') }}
+          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('CARD-PREDICTION-ANDROID-SOURCE-v7.zip') }}
           restore-keys: |
             gradle-9.6.0-${{ runner.os }}-
 
@@ -203,7 +214,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: card-pattern-v6-debug-apk-and-test-reports
+          name: card-pattern-v7-debug-apk-and-test-reports
           path: |
             ${{ runner.temp }}/card-pattern-project/app/build/outputs/apk/debug/app-debug.apk
             ${{ runner.temp }}/card-pattern-project/app/build/test-results/testDebugUnitTest/**/*.xml
@@ -255,7 +266,7 @@ jobs:
         if: steps.signing.outputs.available == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: card-pattern-v6-signed-release-apk
+          name: card-pattern-v7-signed-release-apk
           path: ${{ runner.temp }}/card-pattern-project/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

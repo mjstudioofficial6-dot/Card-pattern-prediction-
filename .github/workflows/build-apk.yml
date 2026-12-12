@@ -1,4 +1,4 @@
-name: Build APK and Android 16 emulator smoke test
+name: Build APK and Android 16 emulator smoke test (v3 source)
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ZIP="$GITHUB_WORKSPACE/card-pattern-prediction-source-v2(1).zip"
+          SOURCE_ZIP="$GITHUB_WORKSPACE/CARD-PREDICTION-ANDROID-SOURCE-v3.zip"
           PROJECT_DIR="$RUNNER_TEMP/card-pattern-project"
           test -s "$SOURCE_ZIP"
           rm -rf "$PROJECT_DIR"
@@ -76,7 +76,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper/dists
-          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('card-pattern-prediction-source-v2(1).zip') }}
+          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('CARD-PREDICTION-ANDROID-SOURCE-v3.zip') }}
           restore-keys: |
             gradle-9.6.0-${{ runner.os }}-
 
@@ -162,10 +162,6 @@ jobs:
 
       - name: Smoke test on Android 16 API 36 emulator
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          # The emulator action runs its script in a nested process and does not
-          # inherit the earlier GITHUB_ENV value reliably. Pass the path directly.
-          PROJECT_DIR: ${{ runner.temp }}/card-pattern-project
         with:
           api-level: 36
           target: google_apis
@@ -176,7 +172,10 @@ jobs:
           script: |
             # reactivecircus/android-emulator-runner executes this script with /bin/sh.
             # Keep the script POSIX sh-compatible (no pipefail or [[ ... ]]).
+            # Resolve the runner path inside this nested script; do not rely on step env propagation.
             set -eu
+            PROJECT_DIR="${{ runner.temp }}/card-pattern-project"
+            echo "Resolved emulator PROJECT_DIR=$PROJECT_DIR"
             APK_PATH="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
             APP_ID="com.mjstudio.cardpattern.debug"
             ACTIVITY="com.mjstudio.cardpattern.MainActivity"

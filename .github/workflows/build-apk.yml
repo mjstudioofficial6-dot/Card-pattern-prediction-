@@ -1,4 +1,4 @@
-name: Build APK, unit tests and Android 16 SQLite restart instrumentation test (v4 source)
+name: Build APK, unit tests and Android 16 SQLite restart instrumentation test (v5 source)
 
 on:
   push:
@@ -46,7 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ZIP="$GITHUB_WORKSPACE/CARD-PREDICTION-ANDROID-SOURCE-v4.zip"
+          SOURCE_ZIP="$GITHUB_WORKSPACE/CARD-PREDICTION-ANDROID-SOURCE-v5.zip"
           PROJECT_DIR="$RUNNER_TEMP/card-pattern-project"
           test -s "$SOURCE_ZIP"
           rm -rf "$PROJECT_DIR"
@@ -75,6 +75,9 @@ jobs:
           grep -q 'androidx.test:core:1.6.1' "$PROJECT_DIR/app/build.gradle.kts"
           grep -q 'androidx.test:runner:1.6.2' "$PROJECT_DIR/app/build.gradle.kts"
           grep -q 'androidx.test.ext:junit:1.2.1' "$PROJECT_DIR/app/build.gradle.kts"
+          grep -q 'catch (_: SQLiteException)' "$PROJECT_DIR/app/src/androidTest/java/com/mjstudio/cardpattern/data/CardDatabaseLifecycleInstrumentedTest.kt"
+          grep -q 'Evidence-only ranking score must remain an RRF score' "$PROJECT_DIR/app/src/test/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngineTest.kt"
+          grep -q 'confidence = old?.confidence ?: 0.0' "$PROJECT_DIR/app/src/main/java/com/mjstudio/cardpattern/engine/PredictionIntegrationEngine.kt"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Source ZIP SHA-256: $(sha256sum "$SOURCE_ZIP" | cut -d ' ' -f1)"
           echo "Workflow commit: $GITHUB_SHA"
@@ -86,7 +89,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper/dists
-          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('CARD-PREDICTION-ANDROID-SOURCE-v4.zip') }}
+          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('CARD-PREDICTION-ANDROID-SOURCE-v5.zip') }}
           restore-keys: |
             gradle-9.6.0-${{ runner.os }}-
 

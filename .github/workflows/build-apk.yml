@@ -46,7 +46,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_ZIP="$GITHUB_WORKSPACE/card-pattern-prediction-source-v2.zip"
+          SOURCE_ZIP="$GITHUB_WORKSPACE/card-pattern-prediction-source-v2(1).zip"
           PROJECT_DIR="$RUNNER_TEMP/card-pattern-project"
           test -s "$SOURCE_ZIP"
           rm -rf "$PROJECT_DIR"
@@ -76,7 +76,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper/dists
-          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('card-pattern-prediction-source-v2.zip') }}
+          key: gradle-9.6.0-${{ runner.os }}-${{ hashFiles('card-pattern-prediction-source-v2(1).zip') }}
           restore-keys: |
             gradle-9.6.0-${{ runner.os }}-
 
